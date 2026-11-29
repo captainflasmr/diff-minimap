@@ -110,6 +110,36 @@ When an Ediff session starts (=ediff-files=, =ediff-buffers=, etc.), the minimap
 
 Inline diff previews are suspended while the Ediff windows are visible, so they do not mask Ediff's own highlights.  Leaving the Ediff windows (for example with =tab-bar-history-back=) restores them without quitting the session, and returning to Ediff suspends them again.  When the Ediff session is closed, the minimap hides and the sidebar state from before Ediff is restored.
 
+* Alternative Diff Minimap Comparison Matrix
+
+A feature comparison with [[https://github.com/dgutov/diff-hl][diff-hl]], [[https://github.com/emacsorphanage/git-gutter][git-gutter]] (including ~git-gutter-fringe~), [[https://github.com/dengste/minimap][minimap]], and [[https://gitlab.com/sawyerjgardner/demap.el][demap]].  ~diff-minimap~ is complementary to the two diff-indicator packages: they mark changed lines in the fringe or margin, while ~diff-minimap~ adds a whole-file diff sidebar and diff-navigation controls.  The ~minimap~ and ~demap~ columns describe their general code-minimap features; neither is diff-aware.
+
+| Feature                            | diff-minimap             | diff-hl                           | git-gutter                     | minimap       | demap         |
+|------------------------------------+--------------------------+-----------------------------------+--------------------------------+---------------+---------------|
+| Dedicated whole-file diff sidebar  | Yes                      | No                                | No                             | No            | No            |
+| General code minimap (source text) | No                       | No                                | No                             | Yes           | Yes           |
+| Viewport/cursor indicator          | Yes                      | No                                | No                             | Yes           | Yes           |
+| Diff-aware sidebar colouring       | Yes                      | No                                | No                             | No            | No            |
+| Fringe/margin indicators           | Yes (own or diff-hl)     | Yes                               | Yes (margin; fringe companion) | No            | No            |
+| Multi-VCS support                  | Yes (via diff-hl)        | Yes (Git/Hg/Bazaar/SVN)           | Yes (Git default; Hg/SVN/Bzr)  | N/A           | N/A           |
+| Live updates while typing          | Yes (backend-dependent)  | Optional (~diff-hl-flydiff-mode~) | Yes                            | Yes           | Yes           |
+| Inline/peek hunk diff              | Yes (editable; Git only) | Yes (~diff-hl-show-hunk~)         | Yes (~popup-hunk~)             | No            | No            |
+| Word-level inline refinement       | Yes                      | No                                | No                             | No            | No            |
+| Next/previous hunk                 | Yes                      | Yes                               | Yes                            | No            | No            |
+| Revert hunk                        | Yes (Git only)           | Yes                               | Yes                            | No            | No            |
+| Stage hunk (Git)                   | No                       | Yes                               | Yes                            | No            | No            |
+| Collapse unchanged regions         | Yes                      | No                                | No                             | No            | No            |
+| Per-hunk show/hide                 | Yes                      | No                                | No                             | No            | No            |
+| Ediff integration                  | Yes (dual-column)        | No                                | No                             | No            | No            |
+| Search matches in minimap          | Yes                      | No                                | No                             | No            | No            |
+| Mouse drag/scrub minimap           | Yes                      | No                                | No                             | Yes           | No            |
+| Detachable/multiple minimaps       | No                       | No                                | No                             | No            | Yes           |
+| Semantic/tag overlays              | No                       | No                                | No                             | Yes (CEDET)   | No            |
+| Themeable faces                    | Yes                      | Yes                               | Yes                            | Yes           | Yes           |
+| Emacs requirement                  | 27.1+                    | 27.1+                             | 25.1+                          | Not specified | Not specified |
+
+Pure patch/review viewers such as [[https://github.com/mgalgs/diffview-mode][diffview-mode]] and [[https://github.com/xiaoxinghu/diff-review][diff-review]] are not included above: they render or review a supplied diff, but do not provide a persistent diff sidebar or fringe/margin indicators.
+
 * Viewport styles
 
 The viewport indicator can be selected via =diff-minimap-viewport-style=.  Available styles:
