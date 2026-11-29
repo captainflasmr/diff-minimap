@@ -5,7 +5,7 @@
 #+options: ':t toc:2 num:nil
 #+startup: showall
 
-A VSCode-style minimap for Emacs that colour-codes every line by its diff status (added, changed, removed) while also marking the visible viewport and current cursor row.  Can use =diff-hl= overlays or git directly as the diff-data source.  Optionally paints coloured fringe indicators in the source buffer.
+A VSCode-style minimap for Emacs that colour-codes every line by its diff status (added, changed, removed) while also marking the visible viewport and current cursor row.  Can use =diff-hl= overlays or git directly as the diff-data source.  By default it only paints coloured fringe indicators in the source buffer; editable inline diff previews are available but off by default.
 
 * Installation
 
@@ -37,7 +37,7 @@ The sidebar remains a full-buffer overview while you scroll or navigate: the hun
 
 Toggling the minimap off (=C-z m=) clears inline hunks and disables the mode only in the current buffer.  Other files that enabled the mode keep their inline hunks and live updates, and need to be toggled off separately.
 
-Opening the minimap shows every diff hunk inline (when =diff-minimap-inline-preview= is non-nil): removed lines are read-only virtual text, while the added/changed lines remain ordinary buffer text you can edit in place.  The inline views update live as you type, =C-x v ]= / =C-x v [= step between the hunks, and =C-c r= reverts the hunk at point without leaving the buffer.
+By default, opening the minimap only paints coloured fringe bars on changed lines and leaves the buffer text untouched.  Set =diff-minimap-inline-preview= to non-nil to also show every diff hunk inline: removed lines become read-only virtual text, while the added/changed lines remain ordinary buffer text you can edit in place.  The inline views update live as you type, =C-x v ]= / =C-x v [= step between the hunks, and =C-c r= reverts the hunk at point without leaving the buffer.
 
 ** Mouse navigation
 
@@ -80,7 +80,7 @@ The inline commands use =C-c e= / =C-c E= / =C-c r= rather than =C-c p= / =C-c P
 
 =C-c d= opens a =transient= dispatch menu that gathers the sidebar toggle, the collapse command, the hunk navigation, show, and revert commands, and viewport-style switching in one place.  The menu needs the =transient= package, built in on recent Emacs; without it the directly bound commands keep working and =diff-minimap-toggle-collapse= remains available on =M-x=.  =diff-minimap-set-viewport-style= (also =M-x=) switches =diff-minimap-viewport-style= interactively and redraws the viewport immediately.
 
-When =diff-minimap-mode= is active and =diff-minimap-inline-preview= is non-nil (the default), opening the minimap shows every hunk inline; each jump ensures the destination hunk is shown too, without removing the others.  =C-c e= toggles the hunk at point.  A hunk you hide with =C-c e= (or every hunk you hide with =C-c E=) stays collapsed during later =M-n= / =M-p= navigation and automatic refreshes; navigation never re-expands a hunk you explicitly turned off.
+By default =diff-minimap-inline-preview= is nil, so opening the minimap and navigating hunks only show the left fringe bars.  Set it to non-nil to make opening the minimap show every hunk inline; each jump then ensures the destination hunk is shown too, without removing the others.  =C-c e= toggles the hunk at point.  A hunk you hide with =C-c e= (or every hunk you hide with =C-c E=) stays collapsed during later =M-n= / =M-p= navigation and automatic refreshes; navigation never re-expands a hunk you explicitly turned off.
 
 ** Inline diff editing
 
@@ -134,7 +134,7 @@ Set it in your config:
 | Variable                         | Default      | Description                                                  |
 |----------------------------------+--------------+--------------------------------------------------------------|
 | =diff-minimap-font-scale=        | 0.1          | Fraction of default font height for the minimap (1.0 normal) |
-| =diff-minimap-width=             | 6            | Width in characters of the side window (at the small font)   |
+| =diff-minimap-width=             | 3            | Width in characters of the side window (at the small font)   |
 | =diff-minimap-side=              | 'right       | Side to display the minimap (=left= or =right=)              |
 | =diff-minimap-viewport-style=    | 'filled      | How to render the viewport indicator (see above)             |
 | =diff-minimap-stipple-pattern=   | 'dots-sparse | Bitmap pattern for the =stipple= viewport style              |
@@ -143,7 +143,7 @@ Set it in your config:
 | =diff-minimap-fringe-side=       | 'left        | Which fringe (=left= or =right=)                             |
 | =diff-minimap-search-highlights= | t            | Show isearch matches as yellow bars in the minimap           |
 | =diff-minimap-wheel-scroll-lines= | 3           | Source lines scrolled per wheel notch over the minimap       |
-| =diff-minimap-inline-preview=    | t           | Show editable inline diffs on open and navigation            |
+| =diff-minimap-inline-preview=    | nil         | Show editable inline diffs on open and navigation            |
 | =diff-minimap-inline-word-diff=  | t           | Highlight word-level changes inside inline hunks             |
 | =diff-minimap-collapse-context-lines= | 3       | Unchanged lines kept visible around hunks when collapsed     |
 | =diff-minimap-reveal-hidden-content= | t        | Unfold hidden content at the destination hunk                |

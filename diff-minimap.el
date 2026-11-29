@@ -39,14 +39,16 @@
 ;; shadow stock VC keys (`C-x v m' is `vc-merge').  Bind it in your own
 ;; configuration if you want a shortcut.  `diff-minimap-mode' is
 ;; buffer-local: enable it separately in each file where you want the
-;; minimap.  Opening the minimap shows every
-;; hunk inline; removed lines are read-only virtual text, while
-;; added/changed lines stay in the buffer and can be edited in place.
-;; Changed lines are refined at word level like `vc-diff'.  The diff
-;; updates live as you type, and reverting text to HEAD removes the
-;; inline hunk.  Hunk navigation also unfolds hidden content (Org
-;; subtrees, outline entries, hideshow blocks) at the destination.
-;; `C-c r' restores the hunk at point to its HEAD text without saving.
+;; minimap.  By default opening the minimap only marks changed lines
+;; with fringe bars.  Set `diff-minimap-inline-preview' to non-nil to
+;; also show every hunk inline; removed lines then become read-only
+;; virtual text, while added/changed lines stay in the buffer and can
+;; be edited in place.  Changed lines are refined at word level like
+;; `vc-diff'.  The diff updates live as you type, and reverting text
+;; to HEAD removes the inline hunk.  Hunk navigation also unfolds
+;; hidden content (Org subtrees, outline entries, hideshow blocks) at
+;; the destination.  `C-c r' restores the hunk at point to its HEAD
+;; text without saving.
 ;; The minimap auto-refreshes on scroll and save.  Click a
 ;; row in the minimap to jump to that line in the source buffer, drag with
 ;; mouse-1 to scrub the source view, or use the wheel / two-finger scroll
@@ -84,7 +86,7 @@
   :type 'float
   :group 'diff-minimap)
 
-(defcustom diff-minimap-width 6
+(defcustom diff-minimap-width 3
   "Width in characters of the diff-minimap side window (at the small font)."
   :type 'integer
   :group 'diff-minimap)
@@ -168,9 +170,11 @@ Disabled when nil."
   :type 'integer
   :group 'diff-minimap)
 
-(defcustom diff-minimap-inline-preview t
+(defcustom diff-minimap-inline-preview nil
   "Whether opening and navigating the minimap shows editable inline diffs.
-When non-nil, opening the minimap shows every diff hunk inline, and
+When nil (the default), opening the minimap only draws the fringe
+indicators and leaves the source text unchanged.  When non-nil,
+opening the minimap shows every diff hunk inline, and
 `diff-minimap-next-hunk' / `diff-minimap-previous-hunk' ensure the
 destination hunk is shown too, unless it was explicitly hidden with
 `diff-minimap-show-hunk' or `diff-minimap-show-all-hunks'.  Removed
@@ -2821,17 +2825,30 @@ sidebar from the reread text in that case."
 (defun diff-minimap--open-sidebar ()
   "Create, configure, and render the minimap side window."
   (let* ((mm-buf (get-buffer-create diff-minimap--buffer-name))
+         ;; Create at least six columns wide so Emacs has room to apply
+         ;; the fringe and scroll-bar settings below; very narrow windows
+         ;; otherwise keep the frame defaults and leave no text area.
+         (create-width (max diff-minimap-width 6))
          (win (or (get-buffer-window mm-buf 0)
                   (display-buffer-in-side-window
                    mm-buf
                    `((side . ,diff-minimap-side)
-                     (window-width . ,diff-minimap-width)
+                     (window-width . ,create-width)
                      (no-delete-other-windows . t)
                      (no-other-window . t)
                      (preserve-size . (t . nil)))))))
     (when win
       (set-window-parameter win 'no-delete-other-windows t)
-      (set-window-parameter win 'no-other-window t))
+      (set-window-parameter win 'no-other-window t)
+      ;; The buffer-local fringe widths only take effect when the window
+      ;; is created; set them explicitly so the first open does not lose
+      ;; most of the sidebar's width to two empty fringes.  Drop the
+      ;; scroll bar too: the minimap is a fixed, read-only overview and
+      ;; every pixel of width is needed for the diff colours.
+      (set-window-fringes win 0 0)
+      (set-window-scroll-bars win nil nil)
+      (when (/= (window-width win) diff-minimap-width)
+        (window-resize win (- diff-minimap-width (window-width win)) t t)))
     (with-current-buffer mm-buf
       (setq window-size-fixed 'width)
       (setq buffer-read-only t)
@@ -2840,6 +2857,7 @@ sidebar from the reread text in that case."
       (setq-local truncate-lines t)
       (setq-local left-fringe-width 0)
       (setq-local right-fringe-width 0)
+      (setq-local vertical-scroll-bar nil)
       (face-remap-set-base 'default :height diff-minimap-font-scale)
       (let ((map (make-sparse-keymap)))
         (define-key map [down-mouse-1] #'diff-minimap--drag-handler)
@@ -3377,10 +3395,11 @@ Emacs; without it every command keeps its direct binding."
 When enabled, the minimap follows this buffer and updates on scroll,
 edit, save, and hunk navigation.  The sidebar is only shown for
 buffers with local changes.  The mode is buffer-local: other buffers
-are unaffected and must enable it themselves.  When
+are unaffected and must enable it themselves.  By default only
+fringe indicators mark changed lines; when
 `diff-minimap-inline-preview' is non-nil, opening the minimap and hunk
-navigation show editable inline diffs; `C-c r' reverts the hunk at
-point to its HEAD text without saving.
+navigation also show editable inline diffs.  `C-c r' reverts the hunk
+at point to its HEAD text without saving.
 \\{diff-minimap-mode-map}"
   :lighter " DMap"
   :keymap diff-minimap-mode-map
