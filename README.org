@@ -37,7 +37,7 @@ The sidebar remains a full-buffer overview while you scroll or navigate: the hun
 
 Toggling the minimap off (=C-z m=) clears inline hunks and disables the mode only in the current buffer.  Other files that enabled the mode keep their inline hunks and live updates, and need to be toggled off separately.
 
-By default, opening the minimap only paints coloured fringe bars on changed lines and leaves the buffer text untouched.  Set =diff-minimap-inline-preview= to non-nil to also show every diff hunk inline: removed lines become read-only virtual text, while the added/changed lines remain ordinary buffer text you can edit in place.  The inline views update live as you type, =C-x v ]= / =C-x v [= step between the hunks, and =C-c r= reverts the hunk at point without leaving the buffer.
+By default, opening the minimap only paints coloured fringe bars on changed lines and leaves the buffer text untouched.  Set =diff-minimap-inline-preview= to non-nil to also show every diff hunk inline: removed lines become read-only virtual text, while the added/changed lines remain ordinary buffer text you can edit in place.  The inline views update live as you type, =F7= / =Shift-F7= (or =M-n= / =M-p=) step between the hunks, and =C-c r= reverts the hunk at point without leaving the buffer.
 
 ** Mouse navigation
 
@@ -53,7 +53,7 @@ buffer directly from it:
 
 ** Hunk navigation
 
-~diff-minimap-next-hunk~ and ~diff-minimap-previous-hunk~ jump between diff hunks using the configured backend (the full hunk range pulses on arrival).  They are bound to =C-x v ]= and =C-x v [= in =diff-minimap-mode-map=, so they apply only in buffers where the mode is enabled.
+~diff-minimap-next-hunk~ and ~diff-minimap-previous-hunk~ jump between diff hunks using the configured backend (the full hunk range pulses on arrival).  They are bound to =F7= and =Shift-F7=, with =M-n= / =M-p= and =M-F5= / =M-S-F5= as aliases, in =diff-minimap-mode-map=, so they apply only in buffers where the mode is enabled.
 
 When a hunk has deleted and added lines, the jump lands on the real added text; the deleted preview remains immediately above it.  At the very beginning of a buffer, the preview is temporarily hidden on arrival and restored when point moves away.
 
@@ -61,26 +61,26 @@ When =diff-minimap-reveal-hidden-content= is non-nil (the default), a jump also 
 
 Set =diff-minimap-jump-on-activate= to =first= or =nearest= to move point when the mode is enabled: =first= jumps to the first diff hunk, while =nearest= jumps to the hunk closest to point (a hunk containing point wins).  The default =nil= leaves point where it is.  The jump happens only when the mode is enabled in a buffer with hunks; switching back to a buffer that already has the mode enabled does not move point.
 
-| Keybinding | Command                          |
-|------------+----------------------------------|
-| =C-x v ]=  | =diff-minimap-next-hunk=         |
-| =M-n=      | =diff-minimap-next-hunk=         |
-| =M-F5=     | =diff-minimap-next-hunk=         |
-| =C-x v [=  | =diff-minimap-previous-hunk=     |
-| =M-p=      | =diff-minimap-previous-hunk=     |
-| =M-S-F5=   | =diff-minimap-previous-hunk=     |
-| =C-c e=    | =diff-minimap-show-hunk=         |
-| =C-c E=    | =diff-minimap-show-all-hunks=    |
-| =C-c r=    | =diff-minimap-revert-hunk=       |
-| =C-c d=    | =diff-minimap-dispatch=         |
+| Keybinding  | Command                          |
+|-------------+----------------------------------|
+| =F7=        | =diff-minimap-next-hunk=         |
+| =Shift-F7=  | =diff-minimap-previous-hunk=     |
+| =M-n=       | =diff-minimap-next-hunk=         |
+| =M-F5=      | =diff-minimap-next-hunk=         |
+| =M-p=       | =diff-minimap-previous-hunk=     |
+| =M-S-F5=    | =diff-minimap-previous-hunk=     |
+| =C-c e=     | =diff-minimap-show-hunk=         |
+| =C-c E=     | =diff-minimap-show-all-hunks=    |
+| =C-c r=     | =diff-minimap-revert-hunk=       |
+| =C-c d=     | =diff-minimap-dispatch=         |
 
-The =M-n=, =M-p=, =M-F5=, =M-S-F5=, =C-x v ]=, and =C-x v [= bindings are in =diff-minimap-mode-map=, so they apply only in file buffers where the mode is enabled.  The minibuffer keeps its history bindings, non-file buffers keep their normal bindings, and =C-x o= remains the way to switch windows while the minimap is active.
+The =F7=, =Shift-F7=, =M-n=, =M-p=, =M-F5=, and =M-S-F5= bindings are in =diff-minimap-mode-map=, so they apply only in file buffers where the mode is enabled.  The minibuffer keeps its history bindings, non-file buffers keep their normal bindings, and =C-x o= remains the way to switch windows while the minimap is active.  Some terminals send the same escape sequence for =F7= and =Shift-F7=; use =M-p= or =M-S-F5= there for the previous hunk.
 
 The inline commands use =C-c e= / =C-c E= / =C-c r= rather than =C-c p= / =C-c P=, leaving those keys free for major modes (for example, Org users can bind =C-c P= to =org-slides-start=).
 
 =C-c d= opens a =transient= dispatch menu that gathers the sidebar toggle, the collapse command, the hunk navigation, show, and revert commands, and viewport-style switching in one place.  The menu needs the =transient= package, built in on recent Emacs; without it the directly bound commands keep working and =diff-minimap-toggle-collapse= remains available on =M-x=.  =diff-minimap-set-viewport-style= (also =M-x=) switches =diff-minimap-viewport-style= interactively and redraws the viewport immediately.
 
-By default =diff-minimap-inline-preview= is nil, so opening the minimap and navigating hunks only show the left fringe bars.  Set it to non-nil to make opening the minimap show every hunk inline; each jump then ensures the destination hunk is shown too, without removing the others.  =C-c e= toggles the hunk at point.  A hunk you hide with =C-c e= (or every hunk you hide with =C-c E=) stays collapsed during later =M-n= / =M-p= navigation and automatic refreshes; navigation never re-expands a hunk you explicitly turned off.
+By default =diff-minimap-inline-preview= is nil, so opening the minimap and navigating hunks only show the left fringe bars.  Set it to non-nil to make opening the minimap show every hunk inline; each jump then ensures the destination hunk is shown too, without removing the others.  =C-c e= toggles the hunk at point.  A hunk you hide with =C-c e= (or every hunk you hide with =C-c E=) stays collapsed during later hunk navigation (=F7=, =Shift-F7=, =M-n=, =M-p=) and automatic refreshes; navigation never re-expands a hunk you explicitly turned off.
 
 ** Inline diff editing
 
@@ -139,6 +139,8 @@ Set it in your config:
 | =diff-minimap-viewport-style=    | 'filled      | How to render the viewport indicator (see above)             |
 | =diff-minimap-stipple-pattern=   | 'dots-sparse | Bitmap pattern for the =stipple= viewport style              |
 | =diff-minimap-diff-backend=      | 'auto        | Diff data source: =auto=, =diff-hl=, or =vc=                 |
+| =diff-minimap-ignore-whitespace= | nil          | Whitespace handling for the git backend                      |
+| =diff-minimap-diff-algorithm=    | 'default     | Git diff algorithm: =default=, =myers=, =minimal=, =patience=, =histogram= |
 | =diff-minimap-fringe-indicators= | t            | Show coloured fringe bitmaps on changed lines                |
 | =diff-minimap-fringe-side=       | 'left        | Which fringe (=left= or =right=)                             |
 | =diff-minimap-search-highlights= | t            | Show isearch matches as yellow bars in the minimap           |
@@ -193,11 +195,38 @@ Other derived colours (=norm-bg=, =view-bg=, =cur-bg=) still come from =default=
 
 The =diff-minimap-diff-backend= option controls where the minimap gets its diff data:
 
-- =auto= (default) — tries =diff-hl= overlays first; if =diff-hl-mode= is not active, falls back to the git-based VC backend.
+- =auto= (default) — tries Ediff first, then =diff-hl= overlays; if neither is active, falls back to the git-based VC backend.
 - =diff-hl= — reads =diff-hl= =diff-hl-hunk-type= overlay properties.  Requires =diff-hl= to be loaded and =diff-hl-mode= enabled.
 - =vc= — runs =git diff --unified=0 HEAD= directly.  No =diff-hl= needed at all.  Works on any file tracked in a git repository.
 
 The VC backend parses unified diff output into per-line change types (added / changed / removed) and supports both tracked files with uncommitted changes and staged files.
+
+** Whitespace and diff algorithm
+
+The git/VC backend can ignore whitespace-only changes and choose the diff algorithm through two user options.
+
+=diff-minimap-ignore-whitespace= accepts:
+
+| Value     | Effect                                                              |
+|-----------+---------------------------------------------------------------------|
+| =nil=     | Show all whitespace changes (the default).                          |
+| =at-eol=  | Ignore changes in whitespace at the end of a line.                  |
+| =change=  | Ignore changes in the amount of whitespace, including indentation.  |
+| =all=     | Ignore all whitespace when comparing lines.                         |
+
+For example, to hide trailing-whitespace and indentation changes:
+
+#+begin_src emacs-lisp
+(setq diff-minimap-ignore-whitespace 'change)
+#+end_src
+
+=diff-minimap-diff-algorithm= accepts =default= (leave Git's configured algorithm untouched), =myers=, =minimal=, =patience=, or =histogram=.  The selected value is passed to =git diff= as =--diff-algorithm=.
+
+#+begin_src emacs-lisp
+(setq diff-minimap-diff-algorithm 'histogram)
+#+end_src
+
+Both options affect only the git/VC backend.  With the =diff-hl= or =ediff= backend, use that package's own comparison settings instead.
 
 ** Fringe indicators
 

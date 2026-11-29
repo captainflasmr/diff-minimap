@@ -422,5 +422,45 @@
                            diff-minimap--viewport-rail-overlays)
                    '((1 2) (10 11) (12 13) (21 22))))))
 
+(ert-deftest diff-minimap-hunk-navigation-keybindings ()
+  "F7 and Shift-F7 navigate hunks while M-n/M-p remain available."
+  (with-temp-buffer
+    (setq buffer-file-name "/tmp/diff-minimap-keybinding-test")
+    (unwind-protect
+        (progn
+          (diff-minimap-mode 1)
+          (should (eq (key-binding (kbd "<f7>")) 'diff-minimap-next-hunk))
+          (should (eq (key-binding (kbd "<S-f7>"))
+                      'diff-minimap-previous-hunk))
+          (should (eq (key-binding (kbd "M-n")) 'diff-minimap-next-hunk))
+          (should (eq (key-binding (kbd "M-p"))
+                      'diff-minimap-previous-hunk))
+          (should (eq (key-binding (kbd "M-<f5>")) 'diff-minimap-next-hunk))
+          (should (eq (key-binding (kbd "M-S-<f5>"))
+                      'diff-minimap-previous-hunk))
+          (should-not (key-binding (kbd "C-x v ]")))
+          (should-not (key-binding (kbd "C-x v ["))))
+      (diff-minimap-mode -1))))
+
+(ert-deftest diff-minimap-git-option-arguments ()
+  "Whitespace and algorithm options map to git diff arguments."
+  (let ((diff-minimap-ignore-whitespace 'at-eol)
+        (diff-minimap-diff-algorithm 'default))
+    (should (equal (diff-minimap--git-diff-options)
+                   '("--ignore-space-at-eol"))))
+  (let ((diff-minimap-ignore-whitespace 'change)
+        (diff-minimap-diff-algorithm 'patience))
+    (should (equal (diff-minimap--git-diff-options)
+                   '("--ignore-space-change"
+                     "--diff-algorithm=patience"))))
+  (let ((diff-minimap-ignore-whitespace 'all)
+        (diff-minimap-diff-algorithm 'histogram))
+    (should (equal (diff-minimap--git-diff-options)
+                   '("--ignore-all-space"
+                     "--diff-algorithm=histogram"))))
+  (let ((diff-minimap-ignore-whitespace nil)
+        (diff-minimap-diff-algorithm 'default))
+    (should-not (diff-minimap--git-diff-options))))
+
 (provide 'diff-minimap-display-test)
 ;;; diff-minimap-display-test.el ends here

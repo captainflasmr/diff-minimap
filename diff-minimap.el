@@ -31,7 +31,7 @@
 ;;
 ;;   (require 'diff-minimap)
 ;;   M-x diff-minimap-toggle      ;; open/close the minimap
-;;   C-x v ] / C-x v [            ;; step through diff hunks
+;;   F7 / Shift-F7                ;; step through diff hunks
 ;;   C-c r                        ;; revert the hunk at point inline
 ;;   C-c d                        ;; dispatch menu (needs transient)
 ;;
@@ -133,6 +133,37 @@ is a string of XBM bitmap bytes (left-to-right, top-to-bottom)."
                  (const :tag "diff-hl overlays" diff-hl)
                  (const :tag "VC (git)" vc)
                  (const :tag "Ediff session" ediff))
+  :group 'diff-minimap)
+
+(defcustom diff-minimap-ignore-whitespace nil
+  "How the git backend treats whitespace-only changes.
+`nil'     — show all whitespace changes.
+`at-eol'  — ignore changes in whitespace at the end of a line.
+`change'  — ignore changes in the amount of whitespace, including
+            leading and trailing whitespace.
+`all'     — ignore all whitespace when comparing lines.
+
+This option only affects the git/VC backend.  The `diff-hl' and Ediff
+backends use their own whitespace settings."
+  :type '(choice (const :tag "Show all whitespace changes" nil)
+                 (const :tag "Ignore whitespace at end of line" at-eol)
+                 (const :tag "Ignore changes in whitespace amount" change)
+                 (const :tag "Ignore all whitespace" all))
+  :group 'diff-minimap)
+
+(defcustom diff-minimap-diff-algorithm 'default
+  "Diff algorithm used by the git backend.
+`default' leaves Git's configured algorithm unchanged.  `myers',
+`minimal', `patience', and `histogram' pass the corresponding
+`--diff-algorithm' value to git diff.
+
+This option only affects the git/VC backend.  The `diff-hl' and Ediff
+backends use their own comparison settings."
+  :type '(choice (const :tag "Git default" default)
+                 (const :tag "Myers" myers)
+                 (const :tag "Minimal" minimal)
+                 (const :tag "Patience" patience)
+                 (const :tag "Histogram" histogram))
   :group 'diff-minimap)
 
 (defcustom diff-minimap-fringe-indicators t
@@ -751,6 +782,24 @@ spaces or shell metacharacters are safe."
       (let ((s (buffer-string)))
         (unless (string-empty-p s) s)))))
 
+(defun diff-minimap--git-diff-options ()
+  "Return extra git diff arguments from the diff-minimap options.
+The result is a list of strings suitable for appending to a git diff
+command.  Whitespace and algorithm settings only apply to the git/VC
+backend."
+  (append
+   (pcase diff-minimap-ignore-whitespace
+     ('at-eol '("--ignore-space-at-eol"))
+     ('change '("--ignore-space-change"))
+     ('all '("--ignore-all-space"))
+     (_ nil))
+   (pcase diff-minimap-diff-algorithm
+     ('myers '("--diff-algorithm=myers"))
+     ('minimal '("--diff-algorithm=minimal"))
+     ('patience '("--diff-algorithm=patience"))
+     ('histogram '("--diff-algorithm=histogram"))
+     (_ nil))))
+
 (defun diff-minimap--git-toplevel ()
   "Return the absolute git work tree root for `default-directory', or nil."
   (let ((root (diff-minimap--git-output "rev-parse" "--show-toplevel")))
@@ -779,9 +828,10 @@ Returns a list of (TYPE START-LINE END-LINE) or nil."
                         ;; would keep showing staged changes.
                         (unless (and diff-minimap-live-diff
                                      (buffer-modified-p))
-                          (diff-minimap--git-output
-                           "diff" "--no-color" "--unified=0" "--cached"
-                           "--" rel-file)))))
+                          (apply #'diff-minimap--git-output
+                                 "diff" "--no-color" "--unified=0" "--cached"
+                                 (append (diff-minimap--git-diff-options)
+                                         (list "--" rel-file)))))))
         (when output
           (diff-minimap--parse-git-diff (split-string output "\n" t)))))))
 
@@ -806,9 +856,10 @@ Returns nil outside a git work tree or when the buffer matches HEAD."
                 (insert head))
               (with-temp-file new-file
                 (insert content)))
-            (diff-minimap--git-output
-             "diff" "--no-index" "--no-color" "--unified=0"
-             old-file new-file))
+            (apply #'diff-minimap--git-output
+                   "diff" "--no-index" "--no-color" "--unified=0"
+                   (append (diff-minimap--git-diff-options)
+                           (list old-file new-file))))
         (ignore-errors (delete-file old-file))
         (ignore-errors (delete-file new-file))))))
 
@@ -824,8 +875,10 @@ with the saved file."
       (if (and diff-minimap-live-diff
                (buffer-modified-p))
           (diff-minimap--buffer-diff rel-file)
-        (diff-minimap--git-output
-         "diff" "--no-color" "--unified=0" "HEAD" "--" rel-file)))))
+        (apply #'diff-minimap--git-output
+               "diff" "--no-color" "--unified=0"
+               (append (diff-minimap--git-diff-options)
+                       (list "HEAD" "--" rel-file)))))))
 
 (defun diff-minimap--hunk-deletion-markers (hunk-lines hunk-new-start)
   "Return deletion markers for HUNK-LINES.
@@ -3277,13 +3330,13 @@ file keep their normal bindings."
           '(menu-item "" diff-minimap-next-hunk :filter diff-minimap--file-buffer-filter))
         (define-key map (kbd "M-p")
           '(menu-item "" diff-minimap-previous-hunk :filter diff-minimap--file-buffer-filter))
+        (define-key map (kbd "<f7>")
+          '(menu-item "" diff-minimap-next-hunk :filter diff-minimap--file-buffer-filter))
+        (define-key map (kbd "<S-f7>")
+          '(menu-item "" diff-minimap-previous-hunk :filter diff-minimap--file-buffer-filter))
         (define-key map (kbd "M-<f5>")
           '(menu-item "" diff-minimap-next-hunk :filter diff-minimap--file-buffer-filter))
         (define-key map (kbd "M-S-<f5>")
-          '(menu-item "" diff-minimap-previous-hunk :filter diff-minimap--file-buffer-filter))
-        (define-key map (kbd "C-x v ]")
-          '(menu-item "" diff-minimap-next-hunk :filter diff-minimap--file-buffer-filter))
-        (define-key map (kbd "C-x v [")
           '(menu-item "" diff-minimap-previous-hunk :filter diff-minimap--file-buffer-filter))
         map))
 
@@ -3398,8 +3451,9 @@ buffers with local changes.  The mode is buffer-local: other buffers
 are unaffected and must enable it themselves.  By default only
 fringe indicators mark changed lines; when
 `diff-minimap-inline-preview' is non-nil, opening the minimap and hunk
-navigation also show editable inline diffs.  `C-c r' reverts the hunk
-at point to its HEAD text without saving.
+navigation also show editable inline diffs.  Hunk navigation is on
+F7/Shift-F7 and M-n/M-p.  `C-c r' reverts the hunk at point to its
+HEAD text without saving.
 \\{diff-minimap-mode-map}"
   :lighter " DMap"
   :keymap diff-minimap-mode-map
@@ -3452,7 +3506,7 @@ at point to its HEAD text without saving.
 ;; Do not bind `C-x v m' or `C-x v M' here: they are stock VC keys
 ;; (`vc-merge' and the `vc-diff-mergebase'/`vc-log-mergebase' prefix).
 ;; Toggle the minimap from `M-x diff-minimap-toggle' or bind it yourself.
-;; Hunk navigation (`C-x v ]'/`C-x v [') lives in `diff-minimap-mode-map'
+;; Hunk navigation (F7/Shift-F7, M-n/M-p) lives in `diff-minimap-mode-map'
 ;; so it only applies in buffers where the mode is enabled.
 
 (defvar diff-minimap-hunk-repeat-map
@@ -3461,8 +3515,9 @@ at point to its HEAD text without saving.
     (define-key map (kbd "[") #'diff-minimap-previous-hunk)
     map)
   "Repeat map for `diff-minimap-next-hunk' and `diff-minimap-previous-hunk'.
-When `repeat-mode' is enabled, after `C-x v ]' or `C-x v [', pressing
-`]' or `[' again repeats the hunk navigation without the prefix." )
+When `repeat-mode' is enabled, after a hunk navigation command such as
+F7 or M-n, pressing `]' or `[' repeats the hunk navigation without the
+prefix.")
 
 (dolist (cmd '(diff-minimap-next-hunk diff-minimap-previous-hunk))
   (put cmd 'repeat-map 'diff-minimap-hunk-repeat-map))

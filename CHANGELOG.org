@@ -12,11 +12,14 @@ This document contains the release notes for diff-minimap.
 
 ** Unreleased
 
-Fringe-first default and thinner minimap.
+Fringe-first default, thinner minimap, and diff options.
 
 - =diff-minimap-inline-preview= now defaults to =nil=.  Opening the minimap and navigating hunks only paints the left fringe bars, leaving the source text untouched.  Set it to =t= to restore the previous behaviour of expanding every hunk inline; =C-c e= and =C-c E= still show hunks on demand.
 - =diff-minimap-width= now defaults to =3= instead of =6=, making the minimap sidebar much thinner out of the box.
 - Fix the minimap appearing empty on its first open.  The new side window kept the frame's default fringes until the window was recreated, leaving only a few pixels for the minimap text; toggling the minimap off and on appeared to fix it.  The sidebar window's fringes and scroll bar are now cleared explicitly when it is created, and the window is created wide enough for those settings to apply before being narrowed to the configured width, so diff colours are visible immediately.
+- Add =F7= and =Shift-F7= hunk navigation to =diff-minimap-mode-map=.  The existing =M-n= / =M-p= and =M-F5= / =M-S-F5= bindings remain; the =C-x v ]= and =C-x v [= bindings are removed.
+- Add =diff-minimap-ignore-whitespace= for the git/VC backend, with =nil= (show all), =at-eol=, =change=, and =all= modes.  The default =nil= preserves the previous behaviour.
+- Add =diff-minimap-diff-algorithm= for the git/VC backend, accepting =default=, =myers=, =minimal=, =patience=, or =histogram=.  The selected algorithm is passed to =git diff= as =--diff-algorithm=; =default= leaves Git's configuration untouched.
 
 ** 0.13.0 — <2026-11-13>
 

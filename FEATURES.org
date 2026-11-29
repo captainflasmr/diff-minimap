@@ -9,7 +9,7 @@ Each minimap row is split into two halves:
 - Left half :: buffer A's diff status
 - Right half :: buffer B's diff status
 
-For example, with the default ~diff-minimap-width~ of 6, each row has 3 columns for A and 3 columns for B. Diff regions are highlighted with the same colours used by the rest of the minimap (yellow for changed, green for added, red for removed).
+For example, with the default ~diff-minimap-width~ of 3, each row is split between A and B, with slightly more space given to A. Diff regions are highlighted with the same colours used by the rest of the minimap (yellow for changed, green for added, red for removed).
 
 ** Viewport and Navigation
 
