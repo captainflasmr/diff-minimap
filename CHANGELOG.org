@@ -24,6 +24,7 @@ Fringe-first default, thinner minimap, and diff options.
 - When the =diff-hl= backend is active, use the foreground colours of =diff-hl-insert=, =diff-hl-change=, and =diff-hl-delete= for minimap rows so the sidebar matches diff-hl's fringe indicators.  Add =diff-minimap-diff-hl-colours= (default =t=) to keep the =diff-added/changed/removed= palette instead.
 - Fix =M-n= / =M-p= jumping to the last/first hunk with the =diff-hl= backend.  Diff-hl overlays are now returned in ascending line order, and hunk navigation selects the nearest hunk on either side of point rather than relying on backend ordering.
 - Add an Alternative Diff Minimap Comparison Matrix to the README, comparing =diff-minimap= with =diff-hl=, =git-gutter=, =minimap=, and =demap=.
+- Make =C-c e= (=diff-minimap-show-hunk=) fall back to =diff-hl-show-hunk= when the buffer is not under git and =diff-hl-mode= is active.  Subversion and other diff-hl-backed buffers now get diff-hl's read-only hunk popup instead of a "No git diff" error; editable inline hunks and =C-c r= remain git-only.
 
 ** 0.13.0 — <2026-11-13>
 

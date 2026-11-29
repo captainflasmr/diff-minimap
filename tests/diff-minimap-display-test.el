@@ -499,6 +499,26 @@
         (diff-minimap-previous-hunk)
         (should (equal jumped '(added 2 2)))))))
 
+(ert-deftest diff-minimap-show-hunk-falls-back-to-diff-hl ()
+  "Show-hunk uses diff-hl when no git patch is available."
+  (with-temp-buffer
+    (setq buffer-file-name "/tmp/diff-minimap-diff-hl-fallback-test")
+    (insert "one\ntwo\nthree\n")
+    (goto-char (point-min))
+    (forward-line 1)
+    (setq-local diff-hl-mode t)
+    (let (called)
+      (cl-letf (((symbol-function 'diff-minimap--ensure-mode) #'ignore)
+                ((symbol-function 'diff-minimap--cache-faces) #'ignore)
+                ((symbol-function 'diff-minimap--collect-diff-data)
+                 (lambda () '((changed 2 2))))
+                ((symbol-function 'diff-minimap--show-hunk-overlay)
+                 (lambda (_hunk _line) nil))
+                ((symbol-function 'diff-hl-show-hunk)
+                 (lambda () (setq called t))))
+        (diff-minimap-show-hunk)
+        (should called)))))
+
 (ert-deftest diff-minimap-git-option-arguments ()
   "Whitespace and algorithm options map to git diff arguments."
   (let ((diff-minimap-ignore-whitespace 'at-eol)

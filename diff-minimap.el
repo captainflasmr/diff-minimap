@@ -67,6 +67,7 @@
 (defvar diff-hl-mode)
 (defvar diff-refine-threshold)
 
+(declare-function diff-hl-show-hunk "diff-hl-show-hunk" ())
 (declare-function ediff-get-diff-overlay "ediff-util" (n buf-type))
 (declare-function hs-show-block "hideshow" ())
 (declare-function org-fold-show-context "org-fold" (&optional key))
@@ -2744,12 +2745,26 @@ a prefix updates the context without expanding first."
       (message "Collapsed unchanged regions with %d context line%s"
                context (if (= context 1) "" "s")))))
 
+(defun diff-minimap--show-hunk-with-diff-hl ()
+  "Show the hunk at point with diff-hl's hunk viewer when available.
+Return non-nil when the viewer was invoked."
+  (when (and (memq diff-minimap-diff-backend '(diff-hl auto))
+             (not (diff-minimap--ediff-active-p))
+             (bound-and-true-p diff-hl-mode)
+             (or (fboundp 'diff-hl-show-hunk)
+                 (require 'diff-hl-show-hunk nil t)))
+    (diff-hl-show-hunk)
+    t))
+
 (defun diff-minimap-show-hunk ()
   "Show or hide the diff hunk at point as an editable inline diff.
 Removed lines are read-only virtual text; added/changed lines stay in
 the buffer and can be edited normally.  A hidden hunk stays hidden
 during navigation until it is shown again.  Other inline hunks are
-left alone; use `diff-minimap-show-all-hunks' to toggle every hunk."
+left alone; use `diff-minimap-show-all-hunks' to toggle every hunk.
+
+In a non-git buffer with `diff-hl-mode' active, fall back to
+`diff-hl-show-hunk', which displays the hunk in diff-hl's popup."
   (interactive)
   (diff-minimap--ensure-mode)
   (diff-minimap--cache-faces)
@@ -2774,7 +2789,8 @@ left alone; use `diff-minimap-show-all-hunks' to toggle every hunk."
           (user-error "No diff hunk at line %d" line))
         (if (diff-minimap--show-hunk-overlay hunk line)
             (setq diff-minimap--inline-active t)
-          (user-error "No git diff available to show for this hunk"))))))
+          (unless (diff-minimap--show-hunk-with-diff-hl)
+            (user-error "No diff available to show for this hunk")))))))
 
 ;;;###autoload
 (defun diff-minimap-revert-hunk ()

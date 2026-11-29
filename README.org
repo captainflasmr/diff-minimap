@@ -74,7 +74,7 @@ Set =diff-minimap-jump-on-activate= to =first= or =nearest= to move point when t
 | =C-c r=     | =diff-minimap-revert-hunk=       |
 | =C-c d=     | =diff-minimap-dispatch=         |
 
-The =F7=, =Shift-F7=, =M-n=, =M-p=, =M-F5=, and =M-S-F5= bindings are in =diff-minimap-mode-map=, so they apply only in file buffers where the mode is enabled.  The minibuffer keeps its history bindings, non-file buffers keep their normal bindings, and =C-x o= remains the way to switch windows while the minimap is active.  Some terminals send the same escape sequence for =F7= and =Shift-F7=; use =M-p= or =M-S-F5= there for the previous hunk.
+The =F7=, =Shift-F7=, =M-n=, =M-p=, =M-F5=, and =M-S-F5= bindings are in =diff-minimap-mode-map=, so they apply only in file buffers where the mode is enabled.  The inline commands such as =C-c e= are also mode-local: run =M-x diff-minimap-mode= (or =C-z m= in the sample configuration) in that buffer first; otherwise =C-c e= is undefined.  The minibuffer keeps its history bindings, non-file buffers keep their normal bindings, and =C-x o= remains the way to switch windows while the minimap is active.  Some terminals send the same escape sequence for =F7= and =Shift-F7=; use =M-p= or =M-S-F5= there for the previous hunk.
 
 The inline commands use =C-c e= / =C-c E= / =C-c r= rather than =C-c p= / =C-c P=, leaving those keys free for major modes (for example, Org users can bind =C-c P= to =org-slides-start=).
 
@@ -85,6 +85,8 @@ By default =diff-minimap-inline-preview= is nil, so opening the minimap and navi
 ** Inline diff editing
 
 ~diff-minimap-show-hunk= (=C-c e=) shows the change at point as an editable inline diff.  Removed lines are rendered as read-only virtual text with the =diff-minimap-inline-removed= face; inserted lines, including replacement lines in a modified hunk, are the real buffer text highlighted with =diff-minimap-inline-added=, and can be edited normally.  The inline previews inherit the same =diff-added= and =diff-removed= faces that =vc-diff= applies to =+= and =-= lines, including their foreground and background colours, so the original buffer and a side-by-side =vc-diff= buffer match.  When a theme leaves those faces unspecified, the inline faces provide an explicit light/dark red, green, and amber fallback.
+
+In a Subversion or other non-git buffer with =diff-hl-mode= active, =C-c e= falls back to =diff-hl-show-hunk=, which displays the hunk in diff-hl's popup.  The popup is read-only; the git-backed editable inline overlay and =C-c r= remain git-only.
 
 Only the specific change group (the contiguous =-= /=+= block) containing point is shown per hunk, without surrounding context or unrelated changes from the same git hunk.  All hunks are shown when the minimap opens; =C-c e= toggles the hunk at point without clearing the others, and =C-c E= shows or hides every hunk in the buffer at once.  Toggling a hunk off records the decision: later hunk navigation leaves that hunk collapsed instead of re-expanding it.  Show it again with =C-c e=, or use =C-c E= to show everything.
 
@@ -98,7 +100,7 @@ Reverting the whole buffer with =revert-buffer= disables the buffer-local mode, 
 
 ~diff-minimap-revert-hunk= (=C-c r=) restores the change group at point to its original =HEAD= text, replacing the added/changed lines and turning the removed virtual lines back into ordinary buffer text.  It does not save the buffer, so =undo= restores the reverted hunk and you can review the result before saving.  The minimap and any remaining inline hunks are refreshed immediately; if the buffer is left with no changes, the minimap sidebar closes.  This works even when =diff-minimap-live-diff= is =nil=.
 
-You can also right-click (=mouse-3=) on a minimap row to jump to the source line and show its editable inline diff in one step.
+You can also right-click (=mouse-3=) on a minimap row to jump to the source line and show its diff in one step: an editable inline hunk in Git buffers, or a diff-hl popup otherwise.
 
 ** Ediff integration
 
