@@ -442,6 +442,63 @@
           (should-not (key-binding (kbd "C-x v ["))))
       (diff-minimap-mode -1))))
 
+(ert-deftest diff-minimap-collects-diff-hl-overlays ()
+  "Diff-hl overlay types map to minimap change types."
+  (with-temp-buffer
+    (insert "one\ntwo\nthree\nfour\nfive\n")
+    (setq-local diff-hl-mode t)
+    (cl-flet ((add-hunk (start-line end-line type)
+                (goto-char (point-min))
+                (forward-line (1- start-line))
+                (let ((beg (point)))
+                  (forward-line (1+ (- end-line start-line)))
+                  (let ((ov (make-overlay beg (point))))
+                    (overlay-put ov 'diff-hl-hunk t)
+                    (overlay-put ov 'diff-hl-hunk-type type)))))
+      (add-hunk 1 2 'insert)
+      (add-hunk 3 3 'delete)
+      (add-hunk 4 5 'change))
+    (should (equal (diff-minimap--collect-from-diff-hl)
+                   '((added 1 2) (removed 3 3) (changed 4 5))))))
+
+(ert-deftest diff-minimap-diff-hl-palette-selection ()
+  "The diff-hl palette is used only for the diff-hl backend."
+  (let ((diff-minimap-diff-hl-colours t)
+        (diff-minimap--ediff-control-buffer nil))
+    (let ((diff-minimap-diff-backend 'diff-hl))
+      (should (diff-minimap--diff-hl-palette-p)))
+    (let ((diff-minimap-diff-backend 'vc))
+      (should-not (diff-minimap--diff-hl-palette-p)))
+    (let ((diff-minimap-diff-backend 'diff-hl)
+          (diff-minimap-diff-hl-colours nil))
+      (should-not (diff-minimap--diff-hl-palette-p))))
+  (with-temp-buffer
+    (setq-local diff-hl-mode t)
+    (let ((diff-minimap-diff-backend 'auto)
+          (diff-minimap-diff-hl-colours t)
+          (diff-minimap--ediff-control-buffer nil))
+      (should (diff-minimap--diff-hl-palette-p)))))
+
+(ert-deftest diff-minimap-hunk-navigation-uses-nearest-hunk ()
+  "Next/previous pick by line even when backend data is unsorted."
+  (with-temp-buffer
+    (insert "one\ntwo\nthree\nfour\nfive\nsix\n")
+    (goto-char (point-min))
+    (forward-line 2)
+    (let ((data '((changed 6 6) (added 2 2)
+                  (changed 5 5) (added 1 1)))
+          jumped)
+      (cl-letf (((symbol-function 'diff-minimap--ensure-mode) #'ignore)
+                ((symbol-function 'diff-minimap--collect-diff-data)
+                 (lambda () data))
+                ((symbol-function 'diff-minimap--goto-hunk)
+                 (lambda (hunk) (setq jumped hunk))))
+        (diff-minimap-next-hunk)
+        (should (equal jumped '(changed 5 5)))
+        (setq jumped nil)
+        (diff-minimap-previous-hunk)
+        (should (equal jumped '(added 2 2)))))))
+
 (ert-deftest diff-minimap-git-option-arguments ()
   "Whitespace and algorithm options map to git diff arguments."
   (let ((diff-minimap-ignore-whitespace 'at-eol)

@@ -139,6 +139,7 @@ Set it in your config:
 | =diff-minimap-viewport-style=    | 'filled      | How to render the viewport indicator (see above)             |
 | =diff-minimap-stipple-pattern=   | 'dots-sparse | Bitmap pattern for the =stipple= viewport style              |
 | =diff-minimap-diff-backend=      | 'auto        | Diff data source: =auto=, =diff-hl=, or =vc=                 |
+| =diff-minimap-diff-hl-colours=   | t            | Match minimap colours to diff-hl fringe colours              |
 | =diff-minimap-ignore-whitespace= | nil          | Whitespace handling for the git backend                      |
 | =diff-minimap-diff-algorithm=    | 'default     | Git diff algorithm: =default=, =myers=, =minimal=, =patience=, =histogram= |
 | =diff-minimap-fringe-indicators= | t            | Show coloured fringe bitmaps on changed lines                |
@@ -179,7 +180,7 @@ To use a custom stipple, set =diff-minimap-stipple-pattern= to a list of the for
 The minimap rows, source-buffer fringe indicators, and inline previews all align with the faces =vc-diff= uses:
 
 1. Inline inserted (=+=) lines use =diff-added= and removed (=-=) lines use =diff-removed=, exactly as =vc-diff= does.  Their block backgrounds come from those faces' =:background= colours, while their text inherits the faces' foreground styling.
-2. Minimap added and modified rows use the =diff-added= background; removed rows use the =diff-removed= background.  Modified rows are shown as insertions because =vc-diff= renders replacement lines with the added face.
+2. Minimap added and modified rows normally use the =diff-added= background, and removed rows use =diff-removed=.  Modified rows are shown as insertions because =vc-diff= renders replacement lines with the added face.  When the =diff-hl= backend is active and =diff-minimap-diff-hl-colours= is non-nil (the default), the minimap instead uses the foreground colours of =diff-hl-insert=, =diff-hl-change=, and =diff-hl-delete=, so the sidebar blocks match diff-hl's fringe indicators.
 3. If a diff face has no usable background, the corresponding inline fallback face supplies the block colour:
    - =diff-minimap-inline-added=
    - =diff-minimap-inline-changed=
@@ -188,6 +189,8 @@ The minimap rows, source-buffer fringe indicators, and inline previews all align
 Replacement hunks have both added and removed sides.  The minimap records deletion blocks separately and renders the removed lines as a red block immediately above the corresponding added block.  Source and deleted lines share the same scale, so large deletions do not extend into unrelated earlier hunks.  Clicking a deletion block jumps to its source insertion point; at low resolutions, a row shared by deleted and added lines shows both colours.
 
 Fringe indicators use the diff face's foreground colour when available, so they stay visible against the block background.  The inline fallback faces carry explicit light/dark red, green, and amber palettes, so themes that leave the diff faces unspecified still get a consistent, readable colour scheme.  Customising an inline face changes the fallback used by the corresponding view.
+
+Set =diff-minimap-diff-hl-colours= to =nil= to keep the =vc-diff= palette even when the =diff-hl= backend supplies the diff data.
 
 Other derived colours (=norm-bg=, =view-bg=, =cur-bg=) still come from =default=, =region=, and =cursor= respectively.
 
@@ -200,6 +203,23 @@ The =diff-minimap-diff-backend= option controls where the minimap gets its diff 
 - =vc= — runs =git diff --unified=0 HEAD= directly.  No =diff-hl= needed at all.  Works on any file tracked in a git repository.
 
 The VC backend parses unified diff output into per-line change types (added / changed / removed) and supports both tracked files with uncommitted changes and staged files.
+
+For Subversion, Mercurial, Bazaar, or other VC backends, use =diff-hl= rather than the built-in =vc= backend.  =diff-hl= already implements those backends through Emacs VC and is tested with Git, Mercurial, Bazaar, and SVN.
+
+#+begin_src emacs-lisp
+(use-package diff-hl
+  :ensure t
+  :config
+  (global-diff-hl-mode 1)
+  ;; Optional: update while typing rather than only after save.
+  (diff-hl-flydiff-mode 1))
+
+(setq diff-minimap-diff-backend 'auto) ; prefer diff-hl when it is active
+;; diff-hl already draws fringe indicators; avoid a second set.
+(setq diff-minimap-fringe-indicators nil)
+#+end_src
+
+With =diff-minimap-diff-backend= set to =auto= or =diff-hl=, the minimap, fringe indicators, hunk navigation, and collapse commands use the overlays that =diff-hl= produces for the current VC backend.  Inline hunk previews and =diff-minimap-revert-hunk= still need a git patch, so they are unavailable in non-git buffers.  The git-only =diff-minimap-ignore-whitespace= and =diff-minimap-diff-algorithm= options do not affect the =diff-hl= backend.  =diff-hl= keeps its own =C-x v ]= / =C-x v [= hunk navigation; =diff-minimap= adds =F7= / =Shift-F7= and =M-n= / =M-p= in buffers where its mode is enabled.
 
 ** Whitespace and diff algorithm
 
@@ -279,9 +299,10 @@ Face colours are cached in =defvar=s so the =face-attribute= calls run once per 
 
 - Emacs 27.1+
 - =cl-lib= (built-in)
-- =diff-hl= (optional — only needed for the =diff-hl= backend; the
-  =vc= backend works standalone.  When present, =diff-hl= continues to
-  provide fringe diff indicators independently of the minimap.)
+- =diff-hl= (optional, but recommended for Subversion, Mercurial,
+  Bazaar, and other non-git VC backends; the git-based =vc= backend
+  works standalone.  When present, =diff-hl= continues to provide
+  fringe diff indicators independently of the minimap.)
 
 * Changelog
 

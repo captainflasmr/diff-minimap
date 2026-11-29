@@ -126,13 +126,25 @@ is a string of XBM bitmap bytes (left-to-right, top-to-bottom)."
 (defcustom diff-minimap-diff-backend 'auto
   "Which backend to use for collecting diff data.
 `auto' — try Ediff first, then `diff-hl', fall back to git.
-`diff-hl' — use diff-hl overlays (requires `diff-hl-mode').
-`vc'    — use VC system (currently git only).
+`diff-hl' — use diff-hl overlays (requires `diff-hl-mode'); this is
+            the backend to use for Subversion, Mercurial, Bazaar, and
+            other VC systems supported by diff-hl.
+`vc'    — use the git-based VC backend (git only).
 `ediff' — use Ediff session diff overlays."
   :type '(choice (const :tag "Auto-detect (ediff > diff-hl > git)" auto)
                  (const :tag "diff-hl overlays" diff-hl)
                  (const :tag "VC (git)" vc)
                  (const :tag "Ediff session" ediff))
+  :group 'diff-minimap)
+
+(defcustom diff-minimap-diff-hl-colours t
+  "Whether to use diff-hl fringe colours for the minimap.
+When non-nil and the `diff-hl' backend is in use, added, changed, and
+removed rows use the foreground colours of `diff-hl-insert',
+`diff-hl-change', and `diff-hl-delete', so the minimap matches the
+fringe indicators.  Set this to nil to keep the `diff-added',
+`diff-changed', and `diff-removed' palette instead."
+  :type 'boolean
   :group 'diff-minimap)
 
 (defcustom diff-minimap-ignore-whitespace nil
@@ -458,6 +470,7 @@ Only buffers with `diff-minimap-mode' enabled set this.")
 (defvar diff-minimap--ins-bg  "#204d26")
 (defvar diff-minimap--ins-fg  "#a6e3a1")
 (defvar diff-minimap--chg-bg  "#4d4218")
+(defvar diff-minimap--chg-fg  "#4d4218")
 (defvar diff-minimap--del-bg  "#5a1e1e")
 (defvar diff-minimap--del-fg  "#f38ba8")
 (defvar diff-minimap--cur-bg  "#00ffff")
@@ -645,17 +658,33 @@ matches what Emacs displays."
   (or (diff-minimap--face-colour face :background)
       fallback))
 
+(defun diff-minimap--diff-hl-palette-p ()
+  "Return non-nil when the minimap should use diff-hl's fringe colours."
+  (and diff-minimap-diff-hl-colours
+       (not (diff-minimap--ediff-active-p))
+       (or (eq diff-minimap-diff-backend 'diff-hl)
+           (and (eq diff-minimap-diff-backend 'auto)
+                (bound-and-true-p diff-hl-mode)))))
+
 (defun diff-minimap--cache-faces ()
   "Compute and cache face colours used by the minimap.
 Prefer the same `diff-added/changed/removed' faces that `vc-diff'
-uses, then fall back to the inline hunk faces.  This keeps the
-minimap, fringe indicators, inline previews, and vc-diff aligned."
+uses, then fall back to the inline hunk faces.  When the diff-hl
+backend is active, use diff-hl's insert/change/delete fringe colours
+for the minimap rows instead, so they match the fringe indicators."
   (let* ((fbg (lambda (f attr d)
                 (if (facep f)
                     (let ((v (face-attribute f attr nil t)))
                       (if (and (stringp v) (color-name-to-rgb v))
                           v d))
                   d)))
+         (diff-hl-palette (diff-minimap--diff-hl-palette-p))
+         (hl-ins (and diff-hl-palette
+                      (diff-minimap--face-colour 'diff-hl-insert :foreground)))
+         (hl-chg (and diff-hl-palette
+                      (diff-minimap--face-colour 'diff-hl-change :foreground)))
+         (hl-del (and diff-hl-palette
+                      (diff-minimap--face-colour 'diff-hl-delete :foreground)))
          (inline-ins (or (diff-minimap--face-colour
                           'diff-minimap-inline-added :background)
                          "#204d26"))
@@ -665,6 +694,14 @@ minimap, fringe indicators, inline previews, and vc-diff aligned."
          (inline-del (or (diff-minimap--face-colour
                           'diff-minimap-inline-removed :background)
                          "#5a1e1e"))
+         (inline-ins-bg
+          (if (diff-minimap--face-has-colour-p 'diff-added)
+              (diff-minimap--diff-face-background 'diff-added inline-ins)
+            inline-ins))
+         (inline-del-bg
+          (if (diff-minimap--face-has-colour-p 'diff-removed)
+              (diff-minimap--diff-face-background 'diff-removed inline-del)
+            inline-del))
          (ins-face (and (diff-minimap--face-has-colour-p 'diff-added)
                         'diff-added))
          (chg-face (and (diff-minimap--face-has-colour-p 'diff-changed)
@@ -680,38 +717,45 @@ minimap, fringe indicators, inline previews, and vc-diff aligned."
     (setq diff-minimap--view-bg (funcall fbg 'region :background "#404060"))
     (setq diff-minimap--view-fg (funcall fbg 'default :foreground "#ffffff"))
     (setq diff-minimap--ins-bg
-          (if ins-face
-              (diff-minimap--diff-face-background ins-face inline-ins)
-            inline-ins))
+          (or hl-ins
+              (if ins-face
+                  (diff-minimap--diff-face-background ins-face inline-ins)
+                inline-ins)))
     (setq diff-minimap--chg-bg
-          (if chg-face
-              (diff-minimap--diff-face-background chg-face inline-chg)
-            inline-chg))
+          (or hl-chg
+              (if chg-face
+                  (diff-minimap--diff-face-background chg-face inline-chg)
+                inline-chg)))
     (setq diff-minimap--del-bg
-          (if del-face
-              (diff-minimap--diff-face-background del-face inline-del)
-            inline-del))
+          (or hl-del
+              (if del-face
+                  (diff-minimap--diff-face-background del-face inline-del)
+                inline-del)))
     (setq diff-minimap--ins-fg
-          (or (and ins-face (diff-minimap--face-colour ins-face :foreground))
+          (or hl-ins
+              (and ins-face (diff-minimap--face-colour ins-face :foreground))
               diff-minimap--ins-bg))
+    (setq diff-minimap--chg-fg
+          (or hl-chg diff-minimap--ins-fg))
     (setq diff-minimap--del-fg
-          (or (and del-face (diff-minimap--face-colour del-face :foreground))
+          (or hl-del
+              (and del-face (diff-minimap--face-colour del-face :foreground))
               (diff-minimap--face-colour 'diff-minimap-inline-removed :foreground)
               diff-minimap--del-bg))
     (setq diff-minimap--cur-bg  (funcall fbg 'cursor :background "#00ffff"))
     (set-face-attribute 'diff-minimap--inline-added-face nil
                         :inherit (or ins-face 'diff-minimap-inline-added)
                         :foreground 'unspecified
-                        :background diff-minimap--ins-bg)
+                        :background inline-ins-bg)
     (set-face-attribute 'diff-minimap--inline-removed-face nil
                         :inherit (or del-face 'diff-minimap-inline-removed)
                         :foreground 'unspecified
-                        :background diff-minimap--del-bg)
+                        :background inline-del-bg)
     (when diff-minimap-fringe-indicators
       (set-face-foreground 'diff-minimap-fringe-added diff-minimap--ins-fg nil)
-      ;; Keep the distinct modified-line bitmap shape, but use the added
-      ;; colour so fringe, sidebar, inline hunk, and vc-diff agree.
-      (set-face-foreground 'diff-minimap-fringe-changed diff-minimap--ins-fg nil)
+      ;; Keep the distinct modified-line bitmap shape while matching the
+      ;; minimap's changed-row colour.
+      (set-face-foreground 'diff-minimap-fringe-changed diff-minimap--chg-fg nil)
       (set-face-foreground 'diff-minimap-fringe-removed diff-minimap--del-fg nil))))
 
 
@@ -768,7 +812,7 @@ Returns a list of (TYPE START-LINE END-LINE) or nil."
                                       (if (bolp) (1- (line-number-at-pos))
                                         (line-number-at-pos))))))
                     (push (list ty sl el) result))))))))
-      result)))
+      (sort result (lambda (a b) (< (nth 1 a) (nth 1 b)))))))
 
 (defun diff-minimap--git-output (&rest args)
   "Run git with ARGS and return its stdout as a string, or nil.
@@ -1671,6 +1715,7 @@ registered with `get-buffer-window'."
                           (let ((v (face-attribute f attr nil t)))
                             (if (or (not v) (eq v 'unspecified) (not (stringp v))) d v))
                         d)))
+               (diff-hl-palette (diff-minimap--diff-hl-palette-p))
                (resolved-faces (make-hash-table :test 'eq))
                (nrm-face `(:background ,diff-minimap--norm-bg :extend t))
                (ins-face `(:background ,diff-minimap--ins-bg :extend t))
@@ -1723,15 +1768,20 @@ registered with `get-buffer-window'."
                          (deleted (aref row-source-override i))
                          ;; `vc-diff' shows replacement lines with the added
                          ;; face, so modified rows use the same colour as
-                         ;; pure additions in the sidebar.
+                         ;; pure additions.  With diff-hl, changed rows have
+                         ;; their own colour and must match its fringe.
                          (added (memq dtype '(added changed)))
+                         (add-face (if (and diff-hl-palette
+                                            (eq dtype 'changed))
+                                       chg-face
+                                     ins-face))
                          (pos (diff-minimap--row->pos i))
                          (end (diff-minimap--row->pos (1+ i))))
                     (when (or deleted dtype)
                       (let ((ov (make-overlay pos end mm-buf)))
                         (overlay-put ov 'face
                                      (if (or deleted (eq dtype 'removed))
-                                         del-face ins-face))
+                                         del-face add-face))
                         (overlay-put ov 'priority 3)
                         (overlay-put ov 'diff-minimap-overlay t)))
                     ;; At low resolutions the last deleted line and the
@@ -1740,7 +1790,7 @@ registered with `get-buffer-window'."
                     (when (and deleted added (> actual-width 1))
                       (let ((ov (make-overlay (+ pos (max 1 (/ actual-width 2)))
                                               end mm-buf)))
-                        (overlay-put ov 'face ins-face)
+                        (overlay-put ov 'face add-face)
                         (overlay-put ov 'priority 4)
                         (overlay-put ov 'diff-minimap-overlay t))))))))
             ;; Recreate viewport/cursor overlays from source buffer context
@@ -3229,11 +3279,12 @@ Uses the configured `diff-minimap-diff-backend' to find hunks."
   (diff-minimap--ensure-mode)
   (let* ((data (diff-minimap--collect-diff-data))
          (current (line-number-at-pos))
-         (next (catch 'found
-                 (dolist (h data)
-                   (let ((start (nth 1 h)))
-                     (when (> start current)
-                       (throw 'found h)))))))
+         (next nil))
+    (dolist (h data)
+      (let ((start (nth 1 h)))
+        (when (and (> start current)
+                   (or (null next) (< start (nth 1 next))))
+          (setq next h))))
     (diff-minimap--prune-hidden-hunks data)
     (if next
         (diff-minimap--goto-hunk next)
@@ -3250,7 +3301,8 @@ Uses the configured `diff-minimap-diff-backend' to find hunks."
          (prev nil))
     (dolist (h data)
       (let ((start (nth 1 h)))
-        (when (< start current)
+        (when (and (< start current)
+                   (or (null prev) (> start (nth 1 prev))))
           (setq prev h))))
     (diff-minimap--prune-hidden-hunks data)
     (if prev
