@@ -25,6 +25,9 @@ Fringe-first default, thinner minimap, and diff options.
 - Fix =M-n= / =M-p= jumping to the last/first hunk with the =diff-hl= backend.  Diff-hl overlays are now returned in ascending line order, and hunk navigation selects the nearest hunk on either side of point rather than relying on backend ordering.
 - Add an Alternative Diff Minimap Comparison Matrix to the README, comparing =diff-minimap= with =diff-hl=, =git-gutter=, =minimap=, and =demap=.
 - Make =C-c e= (=diff-minimap-show-hunk=) fall back to =diff-hl-show-hunk= when the buffer is not under git and =diff-hl-mode= is active.  Subversion and other diff-hl-backed buffers now get diff-hl's read-only hunk popup instead of a "No git diff" error; editable inline hunks and =C-c r= remain git-only.
+- Add =tests/svn-fixture/create.sh=, =reset.sh=, and fixture sources for creating a local Subversion repository and working copy with multiple hunks, added/deleted files, and whitespace changes.
+- Change the default =diff-minimap-viewport-style= to =outline=, the thin box around the visible viewport.
+- Fix =C-c e= repeatedly creating the same inline preview for pure-deletion hunks.  Zero-length deletion overlays are now found at point, so =C-c e= toggles them off instead of stacking duplicates; existing duplicate overlays for that hunk are removed too.
 
 ** 0.13.0 — <2026-11-13>
 

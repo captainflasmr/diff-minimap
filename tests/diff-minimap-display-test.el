@@ -499,6 +499,16 @@
         (diff-minimap-previous-hunk)
         (should (equal jumped '(added 2 2)))))))
 
+(ert-deftest diff-minimap-finds-zero-length-hunk-overlay ()
+  "An empty deletion preview at point is still found for toggling."
+  (with-temp-buffer
+    (insert "a\nb\nc\n")
+    (goto-char (point-min))
+    (forward-line 1)
+    (let ((ov (make-overlay (point) (point))))
+      (overlay-put ov 'diff-minimap-hunk t)
+      (should (eq (diff-minimap--hunk-overlay-at-point) ov)))))
+
 (ert-deftest diff-minimap-show-hunk-falls-back-to-diff-hl ()
   "Show-hunk uses diff-hl when no git patch is available."
   (with-temp-buffer

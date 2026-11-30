@@ -97,10 +97,10 @@
   :type '(choice (const left) (const right))
   :group 'diff-minimap)
 
-(defcustom diff-minimap-viewport-style 'filled
+(defcustom diff-minimap-viewport-style 'outline
   "How to render the viewport indicator in the minimap.
-`filled'   — solid background, with diff colours drawn on top (the default).
-`outline'  — thin vibrant box outline around the viewport.
+`outline'  — thin vibrant box outline around the viewport (the default).
+`filled'   — solid background, with diff colours drawn on top.
 `edge-bar' — subtle top and bottom bars.
 `stipple'  — bitmap dot pattern fill and edge bars."
   :type '(choice (const :tag "Outline box (border around viewport)" outline)
@@ -2351,6 +2351,14 @@ inline diff is git-only)."
                      (= (line-number-at-pos (overlay-start ov)) line)))
               (overlays-in (point-min) (point-max))))
 
+(defun diff-minimap--hunk-overlay-at-point ()
+  "Return the inline hunk overlay covering point.
+Also finds zero-length deletion previews, which are not reliably
+returned by `overlays-at'."
+  (or (cl-find-if (lambda (ov) (overlay-get ov 'diff-minimap-hunk))
+                  (overlays-at (point)))
+      (diff-minimap--hunk-overlay-at-line (line-number-at-pos))))
+
 (defun diff-minimap--hunk-removed-text (hunk)
   "Return the virtual removed text belonging to HUNK, if any."
   (or (overlay-get hunk 'diff-minimap-removed-text)
@@ -2769,15 +2777,19 @@ In a non-git buffer with `diff-hl-mode' active, fall back to
   (diff-minimap--ensure-mode)
   (diff-minimap--cache-faces)
   (let* ((line (line-number-at-pos))
-         ;; Find ANY hunk overlay at point (including batch-created ones)
-         (hunk-ov (cl-find-if (lambda (ov) (overlay-get ov 'diff-minimap-hunk))
-                              (overlays-at (point)))))
+         ;; Find ANY hunk overlay at point (including batch-created and
+         ;; zero-length deletion overlays).
+         (hunk-ov (diff-minimap--hunk-overlay-at-point)))
     (if hunk-ov
         (progn
           ;; Record the hide so navigation and refreshes leave it collapsed.
           (let ((start (line-number-at-pos (overlay-start hunk-ov))))
-            (diff-minimap--hide-hunk (list 'changed start start)))
-          (diff-minimap--delete-hunk-overlay hunk-ov)
+            (diff-minimap--hide-hunk (list 'changed start start))
+            ;; Remove duplicates left by older versions as well.
+            (dolist (ov (overlays-in (point-min) (point-max)))
+              (when (and (overlay-get ov 'diff-minimap-hunk)
+                         (= (line-number-at-pos (overlay-start ov)) start))
+                (diff-minimap--delete-hunk-overlay ov))))
           (unless (cl-some (lambda (ov) (overlay-get ov 'diff-minimap-hunk))
                            (overlays-in (point-min) (point-max)))
             (setq diff-minimap--inline-active nil)))
