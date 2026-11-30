@@ -499,6 +499,20 @@
         (diff-minimap-previous-hunk)
         (should (equal jumped '(added 2 2)))))))
 
+(ert-deftest diff-minimap-turn-on-enables-file-buffers-only ()
+  "Turn-on enables the mode in file buffers and skips other buffers."
+  (let (called)
+    (cl-letf (((symbol-function 'diff-minimap-mode)
+               (lambda (&optional arg) (setq called arg))))
+      (with-temp-buffer
+        (setq buffer-file-name "/tmp/diff-minimap-turn-on-test")
+        (diff-minimap-turn-on)
+        (should (equal called 1)))
+      (setq called nil)
+      (with-temp-buffer
+        (diff-minimap-turn-on)
+        (should-not called)))))
+
 (ert-deftest diff-minimap-finds-zero-length-hunk-overlay ()
   "An empty deletion preview at point is still found for toggling."
   (with-temp-buffer

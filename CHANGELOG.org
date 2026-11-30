@@ -28,6 +28,7 @@ Fringe-first default, thinner minimap, and diff options.
 - Add =tests/svn-fixture/create.sh=, =reset.sh=, and fixture sources for creating a local Subversion repository and working copy with multiple hunks, added/deleted files, and whitespace changes.
 - Change the default =diff-minimap-viewport-style= to =outline=, the thin box around the visible viewport.
 - Fix =C-c e= repeatedly creating the same inline preview for pure-deletion hunks.  Zero-length deletion overlays are now found at point, so =C-c e= toggles them off instead of stacking duplicates; existing duplicate overlays for that hunk are removed too.
+- Add =diff-minimap-turn-on= for enabling the mode from a mode hook.  Add it to =prog-mode-hook= (and optionally =org-mode-hook=) to start the minimap automatically; buffers without a file are skipped.  A short delayed activation runs after the initial diff-hl update so the sidebar appears on first open rather than only after the next command.
 
 ** 0.13.0 — <2026-11-13>
 

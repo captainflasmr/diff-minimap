@@ -29,6 +29,16 @@ Or with =use-package= (no =:ensure= since it is a local package):
 
 The minor mode =diff-minimap-mode= is buffer-local.  It is activated in the current file when the minimap opens and deactivated when it closes.  Enabling it in one file does not enable it in others; each file keeps its own mode, inline hunks, and keybindings.  Switching to a file without the mode hides the shared sidebar, and switching back restores it.
 
+To enable the mode automatically in every programming buffer, and in
+Org buffers:
+
+#+begin_src emacs-lisp
+(add-hook 'prog-mode-hook #'diff-minimap-turn-on)
+(add-hook 'org-mode-hook #'diff-minimap-turn-on)
+#+end_src
+
+=diff-minimap-turn-on= skips buffers without a file.  Clean files keep the mode enabled but do not show the sidebar until they have local changes.  A short delayed activation runs after the initial diff-hl update, so the sidebar appears on first open rather than only after the next command.
+
 The minimap side window is marked =no-other-window=, so =C-x o= and window-motion commands skip it.  Interact with the minimap using the mouse.
 
 The sidebar is only shown for files with local changes.  Opening it in a clean file is refused, and switching to a clean buffer hides the shared sidebar while keeping the mode and inline hunks intact; switching back to a changed file restores it.

@@ -3043,6 +3043,32 @@ buffer without changes, opening it is refused."
    (t
     (diff-minimap-mode 1))))
 
+(defun diff-minimap--activate-after-startup (buf)
+  "Retry activation in BUF after the diff backend has initialized.
+`prog-mode-hook' runs before diff-hl's find-file update, so the first
+activation can see no diff data even when the file has changes."
+  (when (buffer-live-p buf)
+    (with-current-buffer buf
+      (when (and (bound-and-true-p diff-minimap-mode)
+                 (eq buf (window-buffer (selected-window))))
+        (when (and (memq diff-minimap-diff-backend '(diff-hl auto))
+                   (bound-and-true-p diff-hl-mode)
+                   (fboundp 'diff-hl-update)
+                   (null (ignore-errors (diff-minimap--collect-diff-data))))
+          (ignore-errors (diff-hl-update)))
+        (diff-minimap--activate-buffer)))))
+
+;;;###autoload
+(defun diff-minimap-turn-on ()
+  "Enable `diff-minimap-mode' in the current file buffer.
+Do nothing in buffers without a file.  Add this to `prog-mode-hook'
+to start the minimap automatically in programming buffers."
+  (when (buffer-file-name)
+    (diff-minimap-mode 1)
+    (let ((buf (current-buffer)))
+      (run-with-timer
+       0.2 nil #'diff-minimap--activate-after-startup buf))))
+
 ;;;###autoload
 (defun diff-minimap-ediff-setup ()
   "Open the diff minimap during an Ediff session.
