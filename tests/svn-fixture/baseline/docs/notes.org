@@ -1,0 +1,3 @@
+#+title: SVN diff-minimap fixture notes
+
+This file is intentionally unchanged in the working copy.

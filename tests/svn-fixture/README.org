@@ -1,0 +1,84 @@
+#+title: diff-minimap Subversion test fixture
+
+Scripts and source files for creating a local Subversion repository and
+working copy that exercise =diff-minimap= through =diff-hl=.
+
+* Quick start
+
+From the package root:
+
+#+begin_src shell
+tests/svn-fixture/create.sh /tmp/opencode/diff-minimap-svn-fixture
+cd /tmp/opencode/diff-minimap-svn-fixture/wc
+svn status
+svn diff
+emacs src/app.py
+#+end_src
+
+In Emacs, enable the minimap in that buffer:
+
+#+begin_src text
+M-x diff-minimap-mode
+#+end_src
+
+or use =C-z m= if your configuration binds =diff-minimap-toggle=.
+The mode is buffer-local, so =C-c e= is undefined until it is enabled
+in the buffer.  The mode line should show =DMap=.
+
+* Reset
+
+#+begin_src shell
+tests/svn-fixture/reset.sh /tmp/opencode/diff-minimap-svn-fixture
+#+end_src
+
+This reverts the working copy and reapplies the demo changes.
+
+* Recreate
+
+#+begin_src shell
+tests/svn-fixture/create.sh --force /tmp/opencode/diff-minimap-svn-fixture
+#+end_src
+
+=--force= removes an existing target first.  Without it, =create.sh=
+refuses to overwrite an existing directory.
+
+* What the fixture contains
+
+| Path                     | Purpose                                              |
+|--------------------------+------------------------------------------------------|
+| =src/app.py=             | Several separated changed, added, and removed hunks. |
+| =src/large.py=           | 120 lines with hunks around lines 20, 60, 80, and 99. |
+| =src/new_feature.py=     | New file scheduled with =svn add=.                    |
+| =src/obsolete.py=        | Deleted from the working copy with =svn delete=.      |
+| =src/clean.py=           | Intentionally unchanged.                              |
+| =whitespace.txt=         | Real change plus trailing-whitespace-only change.     |
+| =docs/notes.org=         | Intentionally unchanged.                              |
+
+In =src/large.py=, =F7= / =Shift-F7= and =M-n= / =M-p= should visit
+lines 20, 60, 80, and 99 in order.
+
+* Emacs checks
+
+- Minimap colours should match the =diff-hl= fringe colours.
+- =C-c e= should show a diff-hl hunk popup in this SVN working copy.
+- =C-c E= and =C-c r= remain git-only.
+- =C-x v *=, =C-x v {= / =C-x v }=, and =C-x v n= from =diff-hl=
+  provide the generic VC hunk popup, popup navigation, and revert.
+
+* Layout
+
+| Path          | Purpose                                                     |
+|---------------+-------------------------------------------------------------|
+| =create.sh=   | Creates the repository, baseline commit, and demo changes.  |
+| =reset.sh=    | Reverts and reapplies the demo changes.                     |
+| =baseline/=   | Files committed as the fixture baseline.                    |
+| =working/=    | Files copied into the working copy to create the demo diff. |
+
+The default target is:
+
+#+begin_src text
+${TMPDIR:-/tmp}/opencode/diff-minimap-svn-fixture
+#+end_src
+
+The scripts need =svn= and =svnadmin= on =PATH=; no server or network
+access is required.
